@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSE 6224 — Operating Systems Q&A</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  .container { max-width: 860px; margin: 0 auto; }
+
+  .header-card {
+    border-radius: 16px;
+    padding: 28px 32px 24px;
+    color: white;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.22);
+    transition: background 0.4s ease;
+  }
+  .header-eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 8px;
+  }
+  .header-title { font-size: 22px; font-weight: 700; line-height: 1.3; margin-bottom: 16px; }
+  .header-stats {
+    display: flex; gap: 20px; flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+    backdrop-filter: blur(4px);
+  }
+
+  .tabs-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tab-btn {
+    padding: 7px 18px; border-radius: 999px; border: 2px solid transparent;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all 0.2s ease; letter-spacing: 0.3px;
+    background: #e0e4f0; color: #555;
+  }
+  .tab-btn:hover { filter: brightness(0.92); }
+  .tab-btn.active {
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+
+  .controls-row { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+  .reveal-btn {
+    color: white; border: none; border-radius: 10px;
+    padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: filter 0.18s; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .reveal-btn:hover { filter: brightness(0.88); }
+
+  .topic-section { margin-bottom: 28px; }
+  .topic-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .topic-num {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  .topic-title { font-size: 16px; font-weight: 700; }
+
+  .qa-card {
+    background: white; border-radius: 12px; margin-bottom: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; transition: box-shadow 0.18s;
+  }
+  .qa-card:hover { box-shadow: 0 3px 14px rgba(0,0,0,0.11); }
+  .qa-question {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; cursor: pointer; user-select: none;
+  }
+  .qa-question-text { font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .qnum { margin-right: 4px; }
+  .qa-arrow { font-size: 11px; transition: transform 0.25s ease; flex-shrink: 0; margin-left: 12px; }
+  .qa-card.open .qa-arrow { transform: rotate(180deg); }
+  .qa-answer { display: none; padding: 0 20px 18px; border-top: 1px solid #eef0f8; }
+  .qa-card.open .qa-answer { display: block; }
+  .qa-answer p { font-size: 13.5px; line-height: 1.7; color: #444; margin-bottom: 8px; }
+  .qa-answer p:last-child { margin-bottom: 0; }
+  .qa-answer ul, .qa-answer ol { padding-left: 20px; margin: 6px 0 8px; }
+  .qa-answer li { font-size: 13.5px; line-height: 1.7; color: #444; margin-bottom: 4px; }
+  .answer-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; margin-top: 14px; }
+  .chapter-panel { display: none; }
+  .chapter-panel.active { display: block; }
+
+  table.qa-table { width:100%; border-collapse:collapse; font-size:13px; margin: 8px 0; }
+  table.qa-table th { background:#eef0f8; padding:8px; text-align:left; border:1px solid #dde; font-weight:600; }
+  table.qa-table td { padding:8px; border:1px solid #dde; color:#444; vertical-align:top; }
+  table.qa-table tr:nth-child(even) td { background:#f8f9ff; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header-card" id="headerCard">
+    <div class="header-eyebrow">BSE 6224 — OPERATING SYSTEMS · Amoud University</div>
+    <div class="header-title" id="headerTitle">Operating Systems — Full Study Q&A</div>
+    <div class="header-stats">
+      <div class="stat-pill">📋 <span id="statQ">0</span> Questions</div>
+      <div class="stat-pill">📂 <span id="statT">0</span> Topics</div>
+      <div class="stat-pill">📚 <span id="statC">Ch 01 — Introduction to OS</span></div>
+    </div>
+  </div>
+
+  <div class="tabs-row" id="tabs-row"></div>
+
+  <div class="controls-row">
+    <button class="reveal-btn" id="revealBtn" onclick="toggleRevealAll(this)">
+      <span>👁</span> Reveal All Answers
+    </button>
+  </div>
+
+  <div id="chapters-container"></div>
+</div>
+
+<script>
+// 9 chapter colors
+const COLORS = [
+  { bg: 'linear-gradient(135deg,#2c3598,#1a2080)', accent: '#2c3598' }, // Ch1 navy
+  { bg: 'linear-gradient(135deg,#0f766e,#065f46)', accent: '#0f766e' }, // Ch2 teal
+  { bg: 'linear-gradient(135deg,#7c3aed,#5b21b6)', accent: '#7c3aed' }, // Ch3 purple
+  { bg: 'linear-gradient(135deg,#b45309,#92400e)', accent: '#b45309' }, // Ch4 amber
+  { bg: 'linear-gradient(135deg,#be123c,#9f1239)', accent: '#be123c' }, // Ch5 rose
+  { bg: 'linear-gradient(135deg,#0369a1,#075985)', accent: '#0369a1' }, // Ch6 sky blue
+  { bg: 'linear-gradient(135deg,#15803d,#166534)', accent: '#15803d' }, // Ch7 green
+  { bg: 'linear-gradient(135deg,#b91c1c,#991b1b)', accent: '#b91c1c' }, // Ch8 red
+  { bg: 'linear-gradient(135deg,#6b21a8,#581c87)', accent: '#6b21a8' }, // Ch9 violet
+];
+
+const DATA = [
+  {
+    chapter: "Ch 01: Introduction to OS",
+    topics: [
+      { title: "What is an Operating System?", qas: [
+        { q: "What is an Operating System and what are its goals?",
+          a: `An Operating System (OS) is a program that manages computer hardware and acts as an intermediary between the user and hardware.<br><br><b>Goals:</b><ul><li>Execute user programs and make solving user problems easier</li><li>Make the computer system convenient to use</li><li>Use computer hardware in an efficient manner</li></ul>It handles file management, memory management, process management, I/O handling, and controlling peripheral devices. Popular examples: Linux, Windows, macOS.` },
+        { q: "What are the 4 main components of a Computer System?",
+          a: `<ul><li><b>Hardware</b> – provides basic computing resources (CPU, memory, I/O devices)</li><li><b>Operating System</b> – controls and coordinates hardware use among applications and users</li><li><b>Application Programs</b> – define how system resources solve computing problems (compilers, databases, games)</li><li><b>Users</b> – people, machines, or other computers</li></ul>` },
+        { q: "What are the Advantages and Disadvantages of an OS?",
+          a: `<b>Advantages:</b><ul><li>Hides hardware details through abstraction</li><li>Easy to use with a GUI</li><li>Provides environment to execute programs</li><li>Acts as intermediary between hardware and software</li><li>Manages resources efficiently</li></ul><b>Disadvantages:</b><ul><li>If OS fails, stored data may be lost</li><li>OS software can be expensive for small organizations</li><li>Never entirely secure — threats can occur at any time</li></ul>` },
+        { q: "What is the History of Operating Systems?",
+          a: `<ul><li>Late 1950s: First OSes developed to manage tape storage</li><li>Early 1950s: General Motors Research Lab implemented first OS for IBM 701</li><li>Mid-1960s: OSes started using disks</li><li>Late 1960s: First version of Unix developed</li><li>1981: Microsoft built DOS (purchased 86-DOS from Seattle company)</li><li>1985: Windows first appeared when GUI was paired with MS-DOS</li></ul>` },
+        { q: "What are the Types of Operating Systems?",
+          a: `<ul><li><b>Batch OS:</b> Groups similar jobs, runs without direct user interaction. Ex: billing, payroll systems</li><li><b>Time-Sharing OS:</b> Multiple users share one computer simultaneously. Ex: Windows Server, Unix, Linux</li><li><b>Distributed OS:</b> Multiple processors in different machines provide fast computation and resource sharing</li><li><b>Network OS:</b> Runs on a server, manages data, users, security, and networking. Ex: Windows Server, Linux</li><li><b>Real-Time OS:</b> Processes inputs with very small time intervals. Ex: Air traffic control, medical imaging</li></ul>` },
+        { q: "What are the 9 main Functions of an Operating System?",
+          a: `<ol><li><b>Memory Management</b> – allocates/deallocates primary memory</li><li><b>Processor Management</b> – creates/deletes processes, synchronization</li><li><b>Device Management</b> – tracks all I/O devices via I/O controller</li><li><b>File Management</b> – organization, storage, retrieval, naming, sharing, protection</li><li><b>Security</b> – protects system resources and data</li><li><b>Control over System Performance</b></li><li><b>Job Accounting</b> – keeps track of resource usage</li><li><b>Error Detecting Aids</b></li><li><b>Coordination</b> between software and users</li></ol>` },
+        { q: "What is the Evolution of Operating Systems (4 stages)?",
+          a: `<ol><li><b>Serial Processing:</b> Earliest method — one task at a time, sequentially, no OS</li><li><b>Simple Batch Systems:</b> Similar jobs grouped and run sequentially without user interaction during execution</li><li><b>Multiprogrammed Batch Systems:</b> Multiple jobs run concurrently sharing the CPU</li><li><b>Time-Sharing Systems:</b> Multiple users share CPU time in small segments simultaneously</li></ol>` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 02: OS Services",
+    topics: [
+      { title: "Common OS Services", qas: [
+        { q: "What are Operating System Services?",
+          a: `OS services are functions that manage hardware and software resources, allowing applications to interact with the system. The 9 common services are:<ul><li>User Interface</li><li>Program Execution</li><li>I/O Operations</li><li>File System Manipulation</li><li>Communication</li><li>Accounting</li><li>Error Detection</li><li>Resource Allocation</li><li>Protection</li></ul>` },
+        { q: "What are the 3 types of User Interface provided by an OS?",
+          a: `<ul><li><b>GUI (Graphical User Interface):</b> Uses tiles, icons, and menus. User interacts through mouse, keyboard, or touchscreen</li><li><b>CLI (Command Line Interface):</b> Text-only interface where the user types commands. Requires knowledge of commands</li><li><b>Batch:</b> Jobs submitted as a group, executed without direct user interaction</li></ul>` },
+        { q: "How does an OS handle Program Execution?",
+          a: `<ul><li>Loads a program into memory</li><li>Executes the program</li><li>Handles program execution context</li><li>Provides mechanism for process synchronization</li><li>Provides mechanism for process communication</li><li>Provides mechanism for deadlock handling</li></ul>` },
+        { q: "What is I/O Operation management in an OS?",
+          a: `An I/O subsystem comprises I/O devices and their driver software. The OS manages communication between users and device drivers. I/O operations involve reading or writing to files or devices. The OS provides I/O functions that user-level programs cannot provide themselves.` },
+        { q: "What is File System Manipulation and what activities does it include?",
+          a: `The OS allows users to open, save, and delete files, and organizes them into directories. Activities include:<ul><li>Reading/writing files (with permissions: read-only, read-write, denied)</li><li>Creating/deleting files and directories</li><li>Creating backups of the file system</li><li>Managing file metadata (speed, capacity, data transfer rate)</li></ul>` },
+        { q: "What is the difference between Multitasking and Multiprogramming?",
+          a: `<b>Multiprogramming:</b> Two or more programs reside in memory at the same time sharing a single processor. Increases CPU utilization by organizing jobs so the CPU always has one to execute.<br><br><b>Multitasking:</b> A logical extension of multiprogramming. Multiple tasks (processes) execute concurrently, sharing resources such as the CPU. Modern term for running multiple applications simultaneously.` },
+        { q: "What is Spooling in an OS?",
+          a: `Spooling = <b>S</b>imultaneous <b>P</b>eripheral <b>O</b>perations <b>O</b>n-<b>L</b>ine.<br>It refers to putting data of various I/O jobs in a buffer — a special area in memory or hard disk accessible to I/O devices. This allows the CPU to continue working while slow I/O operations complete in the background, improving efficiency.` },
+        { q: "What is Batch Processing and how does it work?",
+          a: `Batch processing is a technique where the OS collects programs and data together in a batch before processing. Jobs are submitted and executed in FCFS (First Come First Served) order without direct user interaction. When a job finishes, its memory is released and output is copied to a spool. This was made possible by hard-disk drives and card readers.` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 03: Process Management",
+    topics: [
+      { title: "Process vs Program", qas: [
+        { q: "What is a Process?",
+          a: `A process is a program in execution — the basic unit of work in the system. When a program (text file) is executed, it becomes a process that performs all the tasks in the program. A process needs computer resources (CPU, memory) and its execution must progress sequentially. A process can contain one or many threads.` },
+        { q: "What is a Program?",
+          a: `A program is a passive entity — a collection of code (from one line to millions) stored on disk as an executable file. A program becomes a process when loaded into memory. A part of a program that performs a well-defined task is called an algorithm. A collection of programs and related data is referred to as software.` },
+        { q: "What is the difference between a Process and a Program?",
+          a: `<table class="qa-table"><tr><th>Program</th><th>Process</th></tr><tr><td>Passive entity (stored on disk)</td><td>Active entity (executing in memory)</td></tr><tr><td>Static set of instructions</td><td>Dynamic instance of a program</td></tr><tr><td>Executable file on disk</td><td>Has program counter &amp; resources</td></tr><tr><td>Does nothing on its own</td><td>Instructions executed by CPU</td></tr></table>` },
+        { q: "What is Process Creation and what is a Process Tree?",
+          a: `During execution, a process can create new processes. The creating process = <b>parent process</b>; the new processes = <b>children</b>. Each child can create more processes, forming a <b>tree of processes</b>. This hierarchy allows complex programs to divide work among multiple cooperating processes.` },
+      ]},
+      { title: "Process States & PCB", qas: [
+        { q: "What are the 5 States in the Process Life Cycle?",
+          a: `<ol><li><b>New:</b> Process is being created (initial state)</li><li><b>Running:</b> Instructions are being executed by the CPU</li><li><b>Waiting (Blocked):</b> Process is waiting for an event (e.g., I/O completion, user input)</li><li><b>Ready:</b> Process is waiting to be assigned to a processor — ready to run but CPU not yet available</li><li><b>Terminated:</b> Process has finished execution, waits to be removed from memory</li></ol>` },
+        { q: "What is a Process Control Block (PCB) and what does it contain?",
+          a: `Each process is represented in the OS by a PCB (also called task control block). It contains:<ul><li><b>Process State:</b> New, ready, waiting, running, terminated</li><li><b>Program Counter:</b> Address of next instruction to execute</li><li><b>CPU Registers:</b> Contents of all process registers</li><li><b>CPU Scheduling Info:</b> Priority, scheduling queue pointers</li><li><b>Memory Management Info:</b> Base/limit registers, page tables</li><li><b>Accounting Info:</b> CPU used, clock time elapsed</li><li><b>I/O Status Info:</b> Allocated I/O devices, open files</li></ul>` },
+        { q: "What is Context Switching?",
+          a: `Context switching is the process of saving the state (context) of a currently running process into its PCB and loading the saved state of another process to run next. Time during context switching is overhead — no useful work is done. Speed depends on memory speed, number of registers, and hardware support.` },
+        { q: "What OS activities are involved in Process Management?",
+          a: `<ul><li>Scheduling processes and threads on CPUs</li><li>Creating and deleting both user and system processes</li><li>Suspending and resuming processes</li><li>Providing mechanisms for process synchronization</li><li>Providing mechanisms for process communication</li></ul>` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 04: Scheduling Algorithms",
+    topics: [
+      { title: "Scheduling Basics", qas: [
+        { q: "What is Process Scheduling?",
+          a: `Process scheduling is an essential part of a multiprogramming OS. It allows more than one process to be loaded into memory at a time, sharing the CPU using time multiplexing. A Process Scheduler assigns different processes to the CPU based on scheduling algorithms to optimize resource utilization and system performance.` },
+        { q: "What is a Scheduler and what are the 3 types?",
+          a: `A scheduler is system software that handles process scheduling — selecting jobs and deciding which process to run.<ul><li><b>Long-Term Scheduler (Job Scheduler):</b> Selects processes from the job queue to bring into ready queue. Controls degree of multiprogramming.</li><li><b>Short-Term Scheduler (CPU Scheduler):</b> Selects which ready process gets the CPU next. Runs very frequently.</li><li><b>Medium-Term Scheduler:</b> Swaps processes between memory and disk to manage multiprogramming degree.</li></ul>` },
+        { q: "What is the difference between Preemptive and Non-Preemptive Scheduling?",
+          a: `<b>Preemptive:</b> OS can interrupt a running process and give CPU to another (usually higher-priority) process.<br><br><b>Non-Preemptive:</b> Once CPU is given to a process, it keeps the CPU until it voluntarily releases it (completes or moves to waiting). OS cannot force the process to give up the CPU.` },
+        { q: "What are the 6 Process Scheduling Algorithms?",
+          a: `<ol><li>First-Come, First-Served (FCFS)</li><li>Shortest Job Next / Shortest Job First (SJN/SJF)</li><li>Priority Scheduling</li><li>Round Robin (RR)</li><li>Shortest Remaining Time (SRT / SRTF)</li><li>Multiple-Level Queues Scheduling</li></ol>` },
+      ]},
+      { title: "Scheduling Algorithm Details", qas: [
+        { q: "What is FCFS (First-Come, First-Served) Scheduling?",
+          a: `Processes are executed in the exact order they arrive (FIFO queue).<br><br>✅ Simple and easy to implement<br>✅ No starvation — every process eventually gets CPU<br>❌ Non-preemptive<br>❌ <b>Convoy Effect</b>: short processes wait behind long ones, causing high average wait time<br><br><b>Average Wait Time</b> = Sum of all wait times ÷ Number of processes` },
+        { q: "What is SJF (Shortest Job First) Scheduling?",
+          a: `Selects the process with the smallest burst time next.<br><br>✅ Minimizes average waiting time (better than FCFS)<br>✅ Can be preemptive (SRTF) or non-preemptive<br>❌ Requires knowing burst time in advance<br>❌ <b>Starvation</b>: long processes may wait indefinitely<br><br><b>Starvation</b> = a process waits indefinitely because shorter processes keep getting priority. Solved by <b>Aging</b>.` },
+        { q: "What is Priority Scheduling?",
+          a: `Each process is assigned a priority number. CPU is allocated to the highest-priority process. Equal-priority processes use FCFS order. Can be preemptive or non-preemptive.<br><br>❌ Main problem: <b>Starvation</b> of low-priority processes<br>✅ Solution: <b>Aging</b> — gradually increasing priority of waiting processes` },
+        { q: "What is Round Robin (RR) Scheduling?",
+          a: `Each process gets a small unit of CPU time called a <b>time quantum</b> (time slice). After the quantum expires, the process is preempted and added to the tail of the ready queue.<br><br>✅ Fair — all processes get equal CPU time<br>✅ Designed for time-sharing systems<br>✅ Preemptive<br>⚠️ Performance depends on the size of the time quantum` },
+        { q: "What is Shortest Remaining Time (SRT/SRTF) Scheduling?",
+          a: `SRT is the preemptive version of SJF. When a new process arrives, if its burst time is less than the remaining time of the currently running process, the current process is preempted and the new shorter process runs.<br><br>✅ Optimal average waiting time<br>❌ High overhead due to frequent preemption<br>❌ Starvation possible for long processes` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 05: Multithreading",
+    topics: [
+      { title: "Thread Basics", qas: [
+        { q: "What is a Thread?",
+          a: `A thread is the smallest unit of execution within a process — sometimes called a <b>lightweight process</b> because it shares resources with other threads in the same process. It is a sequence of instructions executed independently by the CPU while sharing process resources (memory, files, data).<br><br>A thread comprises: Thread ID, Program Counter, Register Set, and a Stack.` },
+        { q: "What is the difference between a Process and a Thread?",
+          a: `<table class="qa-table"><tr><th>Process</th><th>Thread</th></tr><tr><td>Heavy weight / resource intensive</td><td>Lightweight, uses fewer resources</td></tr><tr><td>Switching needs OS interaction</td><td>Switching does NOT need OS</td></tr><tr><td>Each has own memory and files</td><td>All threads share same files and memory</td></tr><tr><td>If one blocked, others can't run</td><td>If one blocked, another in same process can run</td></tr></table>` },
+        { q: "What are the 2 Types of Threads?",
+          a: `<ul><li><b>User Level Threads:</b> Managed by a user-level library, without OS kernel involvement. Fast to create, but if one blocks → whole process blocks.</li><li><b>Kernel Level Threads:</b> Managed directly by the OS. Support true parallelism on multi-core systems. If one blocks, others continue. Slower to create.</li></ul>` },
+        { q: "What are the Advantages and Disadvantages of User-Level Threads?",
+          a: `<b>Advantages:</b><ul><li>No Kernel mode privileges needed for thread switching</li><li>Can run on any operating system</li><li>Scheduling can be application-specific</li><li>Fast to create and manage</li></ul><b>Disadvantages:</b><ul><li>No direct OS support — OS doesn't recognize individual threads</li><li>Blocking problem: one blocking call blocks entire process</li><li>No true parallelism on multi-core systems</li><li>OS cannot preempt individual threads</li></ul>` },
+        { q: "What are the Advantages of Kernel-Level Threads?",
+          a: `<ul><li><b>True Parallelism:</b> Multiple threads run simultaneously on multiple CPU cores</li><li><b>Better Responsiveness:</b> If one thread blocks (I/O), other threads continue</li><li><b>No Blocking of Entire Process:</b> Blocking affects only the calling thread</li><li>Better performance for I/O-bound tasks</li><li>Direct OS support and control</li></ul>` },
+      ]},
+      { title: "Multithreading Models", qas: [
+        { q: "What are the 3 Multithreading Models?",
+          a: `Multithreading models define how user-level threads map to kernel-level threads:<ol><li><b>Many-to-One:</b> Many user threads → Single kernel thread</li><li><b>One-to-One:</b> Each user thread → One kernel thread</li><li><b>Many-to-Many:</b> Many user threads → Many (≤) kernel threads</li></ol>` },
+        { q: "What is the Many-to-One Model and its limitations?",
+          a: `Multiple user-level threads mapped to a single kernel thread.<br>✅ Fast thread creation and switching (managed in user space)<br>❌ If one thread blocks → entire process blocks<br>❌ No true parallelism — cannot use multiple cores` },
+        { q: "What is the One-to-One Model?",
+          a: `Each user-level thread mapped to a separate kernel thread.<br>✅ Supports true parallelism on multi-core systems<br>✅ If one thread blocks, others continue<br>✅ Better responsiveness<br>❌ High overhead — more system resources<br>❌ Limited number of threads that can be created` },
+        { q: "What is the Many-to-Many Model?",
+          a: `Maps many user-level threads to many (but equal or fewer) kernel threads.<br>✅ Developer can create as many user threads as needed<br>✅ Kernel threads run in parallel on multiprocessors<br>✅ Blocking a thread doesn't block the entire process<br>✅ Most flexible model` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 06: Memory Management",
+    topics: [
+      { title: "Memory Management Fundamentals", qas: [
+        { q: "What is Memory Management?",
+          a: `Memory management is the OS functionality that handles/manages primary memory and moves processes back and forth between main memory and disk during execution. It:<ul><li>Keeps track of every memory location (allocated or free)</li><li>Checks how much memory to allocate to processes</li><li>Decides which process gets memory and when</li><li>Carries out the subdivision of memory dynamically</li></ul>` },
+        { q: "What are the 3 types of Memory Addresses?",
+          a: `<ul><li><b>Symbolic Addresses:</b> Addresses used in source code — variable names, constants, instruction labels</li><li><b>Relative Addresses:</b> Compiler converts symbolic addresses to relative addresses at compile time</li><li><b>Physical Addresses:</b> Generated by the loader when a program is loaded into main memory</li></ul>` },
+        { q: "What is the difference between Logical and Physical Address Space?",
+          a: `<b>Logical Address Space:</b> The set of all logical addresses generated by a program (virtual address). Created by the CPU at runtime.<br><br><b>Physical Address Space:</b> The set of all physical addresses corresponding to the logical addresses. Represents actual location in main memory. The OS maps logical to physical addresses at memory allocation time.` },
+        { q: "What is the difference between Static and Dynamic Loading?",
+          a: `<b>Static Loading:</b> The complete program is compiled and linked before execution. The entire program is loaded into memory at once.<br><br><b>Dynamic Loading:</b> Only references to modules are included at compile time. Actual modules are loaded on demand at execution time. Saves memory by loading only what is needed.` },
+        { q: "What is Swapping in Memory Management?",
+          a: `Swapping is a mechanism where a process is temporarily moved out of main memory to secondary storage (disk) to free up memory for other processes. Later, the process is swapped back into main memory to continue execution.<br><br>⚠️ Performance is affected by swapping (I/O time)<br>✅ Allows running multiple large processes in parallel<br>Also known as a technique for <b>memory compaction</b>.` },
+      ]},
+      { title: "Memory Allocation & Paging", qas: [
+        { q: "What are the 2 types of Memory Allocation?",
+          a: `<ul><li><b>Single-Partition Allocation:</b> Uses a relocation-register scheme to protect user processes from each other and from OS code/data.</li><li><b>Multiple-Partition Allocation:</b> Main memory is divided into fixed-sized partitions where each partition holds only one process. When a partition is free, a process from the input queue is loaded into it.</li></ul>` },
+        { q: "What is Fragmentation and what are its 2 types?",
+          a: `Fragmentation is a problem that occurs as processes are loaded and removed from memory — free memory is broken into little pieces that cannot be used efficiently.<br><br><ul><li><b>External Fragmentation:</b> Total free memory is enough to satisfy a request, but it is not contiguous (scattered), so it cannot be used</li><li><b>Internal Fragmentation:</b> Memory block assigned to a process is bigger than needed — the unused portion inside the block is wasted</li></ul>` },
+        { q: "What is Paging and how does it work?",
+          a: `Paging is a memory management technique where the process address space is broken into fixed-size blocks called <b>pages</b>, and main memory is divided into fixed-size blocks called <b>frames</b> (same size as pages).<br><br><ul><li>Logical Address = Page number + Page offset</li><li>Physical Address = Frame number + Page offset</li><li>A <b>Page Map Table</b> tracks the relation between pages and frames</li><li>✅ Eliminates external fragmentation</li><li>❌ Still suffers from internal fragmentation</li></ul>` },
+        { q: "What is Segmentation?",
+          a: `Segmentation is a memory management technique where each job is divided into several <b>segments of different sizes</b>, one for each module that performs related functions. Unlike paging (fixed-size pages), segmentation has <b>variable-length segments</b>. Segments are loaded into non-contiguous memory, though each segment occupies a contiguous block.` },
+        { q: "What is Virtual Memory and what is Demand Paging?",
+          a: `<b>Virtual Memory:</b> Allows a computer to address more memory than physically installed. Extra memory is a section of hard disk set up to emulate RAM. Lets large programs run even when they don't fully fit in physical memory.<br><br><b>Demand Paging:</b> Pages are loaded into memory <b>only when needed</b>, not in advance. ✅ Large virtual memory, more efficient use of memory. ❌ More overhead for handling page interrupts.` },
+        { q: "What are the main Page Replacement Algorithms?",
+          a: `Page replacement algorithms decide which page to swap out when a new page needs to be loaded:<ul><li><b>Optimal (OPT/MIN):</b> Replace the page not used for the longest future time. Lowest page-fault rate — theoretical benchmark only.</li><li><b>LRU (Least Recently Used):</b> Replace the page not used for the longest time in the past.</li><li><b>LFU (Least Frequently Used):</b> Replace the page with the smallest access count.</li><li><b>MFU (Most Frequently Used):</b> Replace the page with the highest access count.</li><li><b>Page Buffering:</b> Keep a pool of free frames; write new page immediately so process can restart quickly.</li></ul>` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 07: File System",
+    topics: [
+      { title: "File System Fundamentals", qas: [
+        { q: "What is a File System and what are its key properties?",
+          a: `The file system provides resource abstractions for secondary storage. Key file properties:<ul><li><b>Long-term existence:</b> Files stored on disk don't disappear when the user logs off</li><li><b>Shareable between processes:</b> Files have names and access permissions for controlled sharing</li><li><b>Structure:</b> Files can have an internal structure convenient for particular applications</li></ul>` },
+        { q: "What is a File?",
+          a: `A file is a named collection of related information recorded on secondary storage (magnetic disks, tapes, optical disks). In general, a file is a sequence of bits, bytes, lines, or records whose meaning is defined by the file's creator and user.` },
+        { q: "What are the 3 main Types of Files in an OS?",
+          a: `<ul><li><b>Ordinary Files:</b> Contain user information (text, databases, executable programs). Users can add, modify, delete, or remove them.</li><li><b>Directory Files:</b> Contain a list of file names and related information about those files.</li><li><b>Special Files (Device Files):</b> Represent physical devices like disks, terminals, printers, networks, tape drives.<br>– <b>Character special:</b> data handled character by character (terminals, printers)<br>– <b>Block special:</b> data handled in blocks (disks, tapes)</li></ul>` },
+      ]},
+      { title: "File Access & Space Allocation", qas: [
+        { q: "What are the 3 File Access Mechanisms?",
+          a: `<ul><li><b>Sequential Access:</b> Records are accessed in sequence — information processed in order, one record after another. Simplest method.</li><li><b>Direct/Random Access:</b> Records accessed directly by their address. Records need not be in sequence or adjacent on storage. Each record has its own address.</li><li><b>Indexed Sequential Access:</b> An index is created for each file containing pointers to various blocks. Index is searched sequentially; pointer is used to access the file directly.</li></ul>` },
+        { q: "What are the 3 types of Disk Space Allocation for files?",
+          a: `<ul><li><b>Contiguous Allocation:</b> Each file occupies a contiguous address space on disk. Easy to implement. ❌ External fragmentation is a major issue.</li><li><b>Linked Allocation:</b> Each file carries a list of links to disk blocks. Directory contains pointer to first block. ✅ No external fragmentation. ❌ Inefficient for direct access.</li><li><b>Indexed Allocation:</b> An index block is created with all pointers to the file's disk blocks. Each file has its own index block. ✅ Solves problems of contiguous and linked allocation. ✅ Good for direct access.</li></ul>` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 08: Input and Output",
+    topics: [
+      { title: "I/O Hardware", qas: [
+        { q: "What are the 2 categories of I/O Devices?",
+          a: `<ul><li><b>Block Devices:</b> Driver communicates by sending entire blocks of data. Examples: Hard disks, USB cameras, Disk-On-Key.</li><li><b>Character Devices:</b> Driver communicates by sending and receiving single characters (bytes). Examples: Serial ports, parallel ports, sound cards, keyboards.</li></ul>` },
+        { q: "What is a Device Controller?",
+          a: `A device controller is an electronic component (interface) between a device and its device driver. It:<ul><li>Converts serial bit stream to blocks of bytes</li><li>Performs error correction as necessary</li><li>Can handle multiple devices</li><li>Connects to CPU via a common bus</li></ul>Every device has both a device controller (hardware) and a device driver (software) to communicate with the OS.` },
+        { q: "What is the difference between Synchronous and Asynchronous I/O?",
+          a: `<b>Synchronous I/O:</b> CPU execution waits (is blocked) while the I/O operation proceeds. The program cannot continue until the I/O is complete.<br><br><b>Asynchronous I/O:</b> I/O proceeds concurrently with CPU execution. The program continues running while the I/O operation completes in the background. More efficient.` },
+        { q: "What are the 3 ways CPU communicates with I/O Devices?",
+          a: `<ul><li><b>Special Instruction I/O:</b> Uses CPU instructions specifically made for controlling I/O devices to send or receive data.</li><li><b>Memory-Mapped I/O:</b> Memory and I/O devices share the same address space. The device is connected directly to certain memory locations and can transfer data blocks without going through the CPU.</li><li><b>Direct Memory Access (DMA):</b> CPU grants the I/O module authority to read/write memory without CPU involvement. DMA module controls the data exchange between main memory and I/O device, freeing the CPU.</li></ul>` },
+        { q: "What is Direct Memory Access (DMA) and why is it used?",
+          a: `DMA is a hardware feature that allows I/O devices to transfer data directly to/from main memory without involving the CPU for each byte.<br><br>Without DMA: A fast device (like a disk) would generate an interrupt for each byte, causing the OS to spend most of its time handling interrupts.<br><br>With DMA: The DMA controller handles the data transfer; the CPU is only interrupted when the entire transfer is complete. This greatly reduces CPU overhead.` },
+      ]},
+      { title: "I/O Software", qas: [
+        { q: "What are the 3 layers of I/O Software organization?",
+          a: `<ul><li><b>User Level Libraries:</b> Provides simple interface to user programs to perform input and output.</li><li><b>Kernel Level Modules:</b> Contains device drivers (to interact with device controllers) and device-independent I/O modules.</li><li><b>Hardware Layer:</b> The actual hardware and hardware controllers that interact with device drivers.</li></ul>` },
+        { q: "What is a Device Driver and what does it do?",
+          a: `A device driver is a software module plugged into the OS to handle a particular device. Typically written by the device manufacturer.<br><br>A device driver:<ul><li>Accepts requests from device-independent software above it</li><li>Interacts with the device controller for I/O operations</li><li>Handles error checking and correction</li><li>Ensures the request executes successfully</li><li>Queues pending requests when the driver is busy</li></ul>` },
+        { q: "What services does the Kernel I/O Subsystem provide?",
+          a: `<ul><li><b>Scheduling:</b> Determines a good order for I/O requests to improve system efficiency and average response time.</li><li><b>Buffering:</b> Stores data in a memory area (buffer) during transfer between two devices or between a device and application. Handles speed mismatches.</li><li><b>Caching:</b> Keeps copies of frequently accessed data in fast memory for quicker access.</li><li><b>Spooling:</b> A buffer that holds output for devices (like printers) that can't accept interleaved data streams. Files are printed one at a time.</li><li><b>Error Handling:</b> Guards against hardware and application errors using protected memory.</li></ul>` },
+      ]},
+    ]
+  },
+  {
+    chapter: "Ch 09: OS Security",
+    topics: [
+      { title: "Security & Authentication", qas: [
+        { q: "What is OS Security?",
+          a: `Security refers to providing a protection system for computer system resources such as CPU, memory, disk, software programs, and most importantly data/information. A computer system must be protected against:<ul><li>Unauthorized access</li><li>Malicious access to system memory</li><li>Viruses and worms</li></ul>If an unauthorized user runs a program, they may cause severe damage to the computer or its data.` },
+        { q: "What is Authentication and the 3 ways an OS authenticates users?",
+          a: `Authentication is identifying each user of the system and associating executing programs with those users. The OS authenticates users using:<ul><li><b>Username/Password:</b> User enters registered credentials to log in</li><li><b>User Card/Key:</b> User punches a card in a card slot, or enters a key generated by a key generator</li><li><b>User Attribute (Biometrics):</b> Fingerprint, eye retina pattern, or signature scanned via a designated input device</li></ul>` },
+        { q: "What are One-Time Passwords (OTP) and how are they implemented?",
+          a: `One-time passwords provide additional security alongside normal authentication. A unique password is required every time the user logs in and cannot be reused. Implementation methods:<ul><li><b>Random Numbers:</b> User has a card with numbers matched to alphabets; system asks for numbers corresponding to randomly chosen alphabets</li><li><b>Secret Key:</b> Hardware device generates a secret ID mapped with user ID — required every login</li><li><b>Network Password:</b> Commercial apps send OTP to registered mobile/email which must be entered before login</li></ul>` },
+      ]},
+      { title: "Threats & Security Classifications", qas: [
+        { q: "What are Program Threats and list 4 examples?",
+          a: `Program threats occur when malicious user programs make OS processes perform harmful tasks.<ul><li><b>Trojan Horse:</b> A program that traps user login credentials and sends them to a malicious user who can then access system resources</li><li><b>Trap Door:</b> A security hole in a program's code that allows illegal actions without the user's knowledge</li><li><b>Logic Bomb:</b> A program that misbehaves only when certain conditions are met; harder to detect</li><li><b>Virus:</b> Self-replicating code embedded in programs; can modify/delete files, crash systems, and make the system unusable</li></ul>` },
+        { q: "What are System Threats and list 3 examples?",
+          a: `System threats misuse system services and network connections to harm users. Can be used to launch program attacks on a complete network.<ul><li><b>Worm:</b> A process that consumes system resources to extreme levels, generating multiple copies, preventing other processes from getting resources, and potentially shutting down entire networks</li><li><b>Port Scanning:</b> A mechanism by which a hacker detects system vulnerabilities to prepare an attack</li><li><b>Denial of Service (DoS):</b> Prevents users from making legitimate use of the system (e.g., blocking browser access to the internet)</li></ul>` },
+        { q: "What are the 4 Computer Security Classifications (DoD Standard)?",
+          a: `As per the U.S. Department of Defense Trusted Computer System's Evaluation Criteria, there are 4 security classifications:<ul><li><b>D:</b> Minimal/No security — system failed to meet any higher classification</li><li><b>C:</b> Discretionary protection — C1 (discretionary security) and C2 (controlled access protection)</li><li><b>B:</b> Mandatory protection — B1, B2, B3 with increasing security requirements</li><li><b>A:</b> Verified protection — highest level, uses formal mathematical methods to verify security</li></ul>` },
+        { q: "What is the difference between a Virus and a Worm?",
+          a: `<table class="qa-table"><tr><th>Virus</th><th>Worm</th></tr><tr><td>Requires a host program to attach to</td><td>Standalone — does not need a host</td></tr><tr><td>Spreads by infecting other files/programs</td><td>Spreads by generating multiple copies of itself</td></tr><tr><td>Can modify/delete files, crash systems</td><td>Consumes system resources (CPU, memory, network)</td></tr><tr><td>Program threat</td><td>System threat</td></tr><tr><td>Needs user interaction to spread</td><td>Can spread automatically across a network</td></tr></table>` },
+      ]},
+    ]
+  },
+];
+
+let currentChapter = 0;
+let revealed = false;
+
+function countChap(ci) {
+  let q = 0, t = 0;
+  DATA[ci].topics.forEach(tp => { t++; q += tp.qas.length; });
+  return { q, t };
+}
+
+function applyColor(ci) {
+  const c = COLORS[ci];
+  document.getElementById('headerCard').style.background = c.bg;
+  document.getElementById('revealBtn').style.background = c.accent;
+  // topic nums & answer labels
+  document.querySelectorAll('.topic-num').forEach(el => el.style.background = c.accent);
+  document.querySelectorAll('.topic-title').forEach(el => el.style.color = c.accent);
+  document.querySelectorAll('.qa-question-text').forEach(el => el.style.color = c.accent);
+  document.querySelectorAll('.qa-arrow').forEach(el => el.style.color = c.accent);
+  document.querySelectorAll('.answer-label').forEach(el => el.style.color = c.accent);
+  // active tab
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    if (i === ci) {
+      b.style.background = COLORS[i].accent;
+      b.style.color = 'white';
+    } else {
+      b.style.background = '#e0e4f0';
+      b.style.color = '#555';
+    }
+  });
+}
+
+function updateHeader(ci) {
+  const { q, t } = countChap(ci);
+  document.getElementById('statQ').textContent = q;
+  document.getElementById('statT').textContent = t;
+  document.getElementById('statC').textContent = DATA[ci].chapter;
+}
+
+function buildAll() {
+  const tabsRow = document.getElementById('tabs-row');
+  const container = document.getElementById('chapters-container');
+
+  DATA.forEach((chap, ci) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn';
+    btn.textContent = `Ch 0${ci+1}`;
+    btn.onclick = () => switchChapter(ci);
+    tabsRow.appendChild(btn);
+
+    const panel = document.createElement('div');
+    panel.className = 'chapter-panel';
+    panel.id = 'chap-' + ci;
+
+    chap.topics.forEach((topic, ti) => {
+      const sec = document.createElement('div');
+      sec.className = 'topic-section';
+      sec.innerHTML = `<div class="topic-header"><div class="topic-num">${ti+1}</div><div class="topic-title">${topic.title}</div></div>`;
+      topic.qas.forEach((qa, qi) => {
+        const card = document.createElement('div');
+        card.className = 'qa-card';
+        const ansHtml = qa.a.startsWith('<') ? qa.a : `<p>${qa.a}</p>`;
+        card.innerHTML = `
+          <div class="qa-question" onclick="this.parentElement.classList.toggle('open')">
+            <div class="qa-question-text"><span class="qnum">Q${qi+1}.</span> ${qa.q}</div>
+            <div class="qa-arrow">▼</div>
+          </div>
+          <div class="qa-answer"><div class="answer-label">Answer</div>${ansHtml}</div>`;
+        sec.appendChild(card);
+      });
+      panel.appendChild(sec);
+    });
+    container.appendChild(panel);
+  });
+
+  switchChapter(0);
+}
+
+function switchChapter(ci) {
+  currentChapter = ci;
+  revealed = false;
+  document.getElementById('revealBtn').innerHTML = '<span>👁</span> Reveal All Answers';
+  document.querySelectorAll('.chapter-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('chap-' + ci).classList.add('active');
+  updateHeader(ci);
+  applyColor(ci);
+  // close all cards in new chapter
+  document.querySelectorAll('.chapter-panel.active .qa-card').forEach(c => c.classList.remove('open'));
+}
+
+function toggleRevealAll(btn) {
+  revealed = !revealed;
+  const cards = document.querySelector('.chapter-panel.active').querySelectorAll('.qa-card');
+  cards.forEach(c => revealed ? c.classList.add('open') : c.classList.remove('open'));
+  btn.innerHTML = revealed ? '<span>🙈</span> Hide All Answers' : '<span>👁</span> Reveal All Answers';
+}
+
+buildAll();
+</script>
+</body>
+</html>
